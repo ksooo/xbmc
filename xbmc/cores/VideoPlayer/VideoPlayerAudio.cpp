@@ -83,8 +83,8 @@ bool CVideoPlayerAudio::OpenStream(CDVDStreamInfo hints)
 {
   CLog::Log(LOGINFO, "Finding audio codec for: {}", hints.codec);
   bool allowpassthrough = !CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(CSettings::SETTING_VIDEOPLAYER_USEDISPLAYASCLOCK);
-  if (MustDecodeRealtime())
-    allowpassthrough = false;
+//  if (MustDecodeRealtime())
+//    allowpassthrough = false;
 
   CAEStreamInfo::DataType streamType =
       m_audioSink.GetPassthroughStreamType(hints.codec, hints.samplerate, hints.profile);
@@ -705,8 +705,8 @@ bool CVideoPlayerAudio::SwitchCodecIfNeeded()
 
   bool allowpassthrough = !CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(CSettings::SETTING_VIDEOPLAYER_USEDISPLAYASCLOCK);
   // A realtime stream resamples until it is passing through, so that alone does not rule it out
-  if (MustDecodeRealtime() || (m_synctype == SYNC_RESAMPLE && !m_processInfo.IsRealtimeStream()))
-    allowpassthrough = false;
+ // if (MustDecodeRealtime() || (m_synctype == SYNC_RESAMPLE && !m_processInfo.IsRealtimeStream()))
+ //   allowpassthrough = false;
 
   CAEStreamInfo::DataType streamType = m_audioSink.GetPassthroughStreamType(
       m_streaminfo.codec, m_streaminfo.samplerate, m_streaminfo.profile);
