@@ -593,6 +593,12 @@ static void RootDirectory(CFileItemList& items)
     item->SetArt(ART::TYPE::ICON, ART::DEFAULT::ADDONS_INSTALLED);
     items.Add(item);
   }
+  {
+    const auto item = std::make_shared<CFileItem>("addons://check_for_updates/", false);
+    item->SetLabel(localizeStrings.Get(24034));
+    item->SetArt("icon", "DefaultAddonRepository.png");
+    items.Add(item);
+  }
   if (CServiceBroker::GetAddonMgr().HasAvailableUpdates())
   {
     CFileItemPtr item(new CFileItem(ADDONS::OUTDATED, true));
