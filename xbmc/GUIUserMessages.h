@@ -161,3 +161,6 @@ constexpr const int GUI_MSG_SETTING_LEVEL_CHANGED = GUI_MSG_USER + 52;
 
 // Sent by CGUIMediaWindow::OnInitWindow to defer Refresh() for plugin:// paths
 constexpr const int GUI_MSG_PLUGIN_REFRESH = GUI_MSG_USER + 55;
+
+// Message sent to CGUIWindowFullScreen to show/hide fullscreen info
+constexpr const int GUI_MSG_SHOW_INFO = GUI_MSG_USER + 53;
