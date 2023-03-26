@@ -158,3 +158,6 @@ constexpr const int GUI_MSG_PVR_SELECT_CHANNEL_NUMBER = GUI_MSG_USER + 51;
 
 // Sent as GUI_MSG_NOTIFY_ALL when the setting level in force has changed
 constexpr const int GUI_MSG_SETTING_LEVEL_CHANGED = GUI_MSG_USER + 52;
+
+// Message sent to CGUIWindowFullScreen to show/hide fullscreen info
+constexpr const int GUI_MSG_SHOW_INFO = GUI_MSG_USER + 53;
