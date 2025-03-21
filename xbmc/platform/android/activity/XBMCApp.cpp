@@ -375,7 +375,7 @@ void CXBMCApp::onResume()
 
 void CXBMCApp::onPause()
 {
-  android_printf("CXBMCApp::%s", __FUNCTION__);
+  CLog::Log(LOGINFO, "##### CXBMCApp::{}", __FUNCTION__);
   if (!m_hasReqVisible)
   {
     // Decide resume ownership in queue order, including pending resume requests.
@@ -411,7 +411,7 @@ void CXBMCApp::onPause()
 
 void CXBMCApp::onStop()
 {
-  android_printf("CXBMCApp::%s", __FUNCTION__);
+  CLog::Log(LOGINFO, "##### CXBMCApp::{}", __FUNCTION__);
 
   if ((m_playback_state & PLAYBACK_STATE_PLAYING) && !m_hasReqVisible)
   {
@@ -425,7 +425,7 @@ void CXBMCApp::onStop()
 
 void CXBMCApp::onDestroy()
 {
-  android_printf("CXBMCApp::%s", __FUNCTION__);
+  CLog::Log(LOGINFO, "##### CXBMCApp::{}", __FUNCTION__);
 
   unregisterReceiver(*this);
 
@@ -438,7 +438,7 @@ void CXBMCApp::onDestroy()
 
 void CXBMCApp::onSaveState(void **data, size_t *size)
 {
-  android_printf("CXBMCApp::%s", __FUNCTION__);
+  CLog::Log(LOGINFO, "##### CXBMCApp::{}", __FUNCTION__);
   // no need to save anything as XBMC is running in its own thread
 }
 
@@ -450,7 +450,7 @@ void CXBMCApp::onConfigurationChanged()
 
 void CXBMCApp::onLowMemory()
 {
-  android_printf("CXBMCApp::%s", __FUNCTION__);
+  CLog::Log(LOGINFO, "##### CXBMCApp::{}", __FUNCTION__);
   // can't do much as we don't want to close completely
 }
 
@@ -467,7 +467,7 @@ void CXBMCApp::onResizeWindow()
 
 void CXBMCApp::onDestroyWindow()
 {
-  android_printf("CXBMCApp::%s", __FUNCTION__);
+  CLog::Log(LOGINFO, "##### CXBMCApp::{}", __FUNCTION__);
 }
 
 void CXBMCApp::onGainFocus()
@@ -481,7 +481,7 @@ void CXBMCApp::onGainFocus()
 
 void CXBMCApp::onLostFocus()
 {
-  android_printf("CXBMCApp::%s", __FUNCTION__);
+  CLog::Log(LOGINFO, "##### CXBMCApp::{}", __FUNCTION__);
   m_hasFocus = false;
 }
 
@@ -1441,7 +1441,7 @@ void CXBMCApp::onReceive(CJNIIntent intent)
 
 void CXBMCApp::OnSleep()
 {
-  CLog::Log(LOGDEBUG, "CXBMCApp::OnSleep");
+  CLog::Log(LOGINFO, "##### CXBMCApp::OnSleep");
   IPowerSyscall* syscall = CServiceBroker::GetPowerManager().GetPowerSyscall();
   if (syscall)
     static_cast<CAndroidPowerSyscall*>(syscall)->SetSuspended();
@@ -1449,7 +1449,7 @@ void CXBMCApp::OnSleep()
 
 void CXBMCApp::OnWakeup()
 {
-  CLog::Log(LOGDEBUG, "CXBMCApp::OnWakeup");
+  CLog::Log(LOGINFO, "##### CXBMCApp::OnWakeup");
   IPowerSyscall* syscall = CServiceBroker::GetPowerManager().GetPowerSyscall();
   if (syscall)
     static_cast<CAndroidPowerSyscall*>(syscall)->SetResumed();
@@ -1478,7 +1478,7 @@ void CXBMCApp::HandleIntent(CJNIIntent intent)
   }
 
   std::string action = intent.getAction();
-  CLog::Log(LOGDEBUG, "CXBMCApp::onNewIntent - Got intent. Action: {}", action);
+  CLog::Log(LOGINFO, "##### CXBMCApp::onNewIntent - Got intent. Action: {}", action);
   // Resolve the file off Kodi's thread, as a content provider can take long. Kodi's loop runs
   // meanwhile and may stop it.
   std::string targetFile;
