@@ -235,7 +235,7 @@ protected:
   // Last library filter node and the db path of its items; that db path is loaded through the node
   std::string m_libraryFilterNodePath;
   std::string m_libraryFilterDbPath;
-  bool m_backgroundLoad = false;
+  bool m_backgroundLoad{true};
   // A listing waits in the busy dialog, which handles GUI messages meanwhile
   bool m_listing = false;
   std::vector<std::string> m_deferredPathUpdates;
