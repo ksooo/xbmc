@@ -15,6 +15,7 @@
 #include "Util.h"
 #include "filesystem/Directory.h"
 #include "filesystem/StackDirectory.h"
+#include "interfaces/AnnouncementManager.h"
 #include "network/NetworkFileItemClassify.h"
 #include "playlists/PlayListFileItemClassify.h"
 #include "settings/AdvancedSettings.h"
@@ -27,6 +28,7 @@
 #include "utils/FileUtils.h"
 #include "utils/StringUtils.h"
 #include "utils/URIUtils.h"
+#include "utils/Variant.h"
 #include "utils/XBMCTinyXML2.h"
 #include "utils/log.h"
 #include "video/VideoDatabase.h"
@@ -479,5 +481,30 @@ bool FlagMainTitleToSave(CFileItem& item, const std::string& pathBeforePick)
 
   item.SetProperty("new_playlist_path", true);
   return true;
+}
+
+namespace
+{
+void AnnounceFileChange(const std::string& file, const std::string& message, CVariant data)
+{
+  // As JSON-RPC hands out paths elsewhere, without credentials
+  data["file"] = CURL(file).GetWithoutUserDetails();
+  CServiceBroker::GetAnnouncementManager()->Announce(ANNOUNCEMENT::Files, message, data);
+}
+} // unnamed namespace
+
+void AnnouncePlayCountChanged(const std::string& file, int playCount)
+{
+  CVariant data;
+  data["playcount"] = playCount;
+  AnnounceFileChange(file, "OnPlayCountChanged", data);
+}
+
+void AnnounceResumePointChanged(const std::string& file, const CBookmark& resumePoint)
+{
+  CVariant data;
+  data["resume"]["position"] = resumePoint.timeInSeconds;
+  data["resume"]["total"] = resumePoint.totalTimeInSeconds;
+  AnnounceFileChange(file, "OnResumePointChanged", data);
 }
 } // namespace KODI::VIDEO::UTILS
