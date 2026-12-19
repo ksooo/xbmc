@@ -1557,3 +1557,23 @@ TEST(TestFileItemList, AddSortMethodLeavesTheSortOrderToTheView)
   for (const auto& sort : details)
     EXPECT_EQ(SortOrder::NONE, sort.m_sortDescription.sortOrder);
 }
+
+TEST(TestFileItemList, UpdateItemWithANewPathReplacesTheItem)
+{
+  CFileItemList items("/movies/");
+  items.SetFastLookup(true);
+  const auto listed{std::make_shared<CFileItem>("/movies/a.mkv", false)};
+  listed->SetLabel("Old");
+  items.Add(listed);
+
+  CFileItem updated{"/movies/a.mkv", false};
+  updated.SetLabel("New");
+
+  EXPECT_TRUE(items.UpdateItem(&updated, true, "/movies/b.mkv"));
+  ASSERT_EQ(1, items.Size());
+  EXPECT_EQ("/movies/b.mkv", items[0]->GetPath());
+  EXPECT_EQ("New", items[0]->GetLabel());
+  EXPECT_EQ("/movies/a.mkv", listed->GetPath());
+  EXPECT_TRUE(items.Contains("/movies/b.mkv"));
+  EXPECT_FALSE(items.Contains("/movies/a.mkv"));
+}

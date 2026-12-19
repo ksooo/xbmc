@@ -406,7 +406,19 @@ bool CGUIMediaWindow::OnMessage(CGUIMessage& message)
         if (IsActive() || (flag & GUI_MSG_FLAG_FORCE_UPDATE))
         {
           const bool replaceLabels = !(flag & GUI_MSG_FLAG_KEEP_CURRENT_LABELS);
-          m_vecItems->UpdateItem(newItem.get(), replaceLabels);
+          const std::string newPath{(flag & GUI_MSG_FLAG_PATH_CHANGED) ? message.GetStringParam()
+                                                                       : ""};
+          const bool updated{m_vecItems->UpdateItem(newItem.get(), replaceLabels, newPath)};
+          // Filtering rebuilds the visible items from these. They can hold an item the filter hides,
+          // or their own copy of an item whose path changed.
+          m_unfilteredItems->UpdateItem(newItem.get(), replaceLabels, newPath);
+          if (updated && !newPath.empty())
+          {
+            // the view still holds the replaced item
+            const int selected{m_viewControl.GetSelectedItem()};
+            m_viewControl.SetItems(*m_vecItems);
+            m_viewControl.SetSelectedItem(selected);
+          }
 
           if (flag & GUI_MSG_FLAG_UPDATE_LIST)
           { // need the list updated as well
@@ -1707,7 +1719,8 @@ void CGUIMediaWindow::UpdateFileList()
       if (!PLAYLIST::IsPlayList(*pItem) && !pItem->IsZIP() && !pItem->IsRAR())
         CServiceBroker::GetPlaylistPlayer().Add(playlistId, pItem);
 
-      if (pItem->GetPath() == playlistItem.GetPath() &&
+      // the playlist keeps the old path of a listed item whose path changed
+      if (pItem->IsSamePath(&playlistItem) &&
           pItem->GetStartOffset() == playlistItem.GetStartOffset())
         CServiceBroker::GetPlaylistPlayer().SetCurrentItemIdx(
             CServiceBroker::GetPlaylistPlayer().GetPlaylist(playlistId).size() - 1);

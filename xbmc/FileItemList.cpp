@@ -1055,7 +1055,9 @@ void CFileItemList::Swap(unsigned int item1, unsigned int item2)
     std::swap(m_items[item1], m_items[item2]);
 }
 
-bool CFileItemList::UpdateItem(const CFileItem* item, bool replaceLabels /* = true */)
+bool CFileItemList::UpdateItem(const CFileItem* item,
+                               bool replaceLabels /* = true */,
+                               std::string_view newPath /* = {} */)
 {
   if (!item)
     return false;
@@ -1063,10 +1065,23 @@ bool CFileItemList::UpdateItem(const CFileItem* item, bool replaceLabels /* = tr
   std::unique_lock lock(m_lock);
   const auto it =
       std::ranges::find_if(m_items, [&item](const auto& pItem) { return pItem->IsSamePath(item); });
-  if (it != m_items.end())
-    (*it)->UpdateInfo(*item, replaceLabels);
+  if (it == m_items.end())
+    return false;
 
-  return it != m_items.end();
+  if (newPath.empty())
+  {
+    (*it)->UpdateInfo(*item, replaceLabels);
+    return true;
+  }
+
+  CFileItem updated{**it};
+  updated.UpdateInfo(*item, replaceLabels);
+  if (m_fastLookup)
+    m_map.erase(m_ignoreURLOptions ? (*it)->GetURL().GetWithoutOptions() : (*it)->GetPath());
+  *it = std::make_shared<CFileItem>(updated, newPath);
+  if (m_fastLookup)
+    AddFastLookupItem(*it);
+  return true;
 }
 
 void CFileItemList::AddSortMethod(SortBy sortBy,
