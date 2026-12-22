@@ -405,7 +405,12 @@ bool CGUIMediaWindow::OnMessage(CGUIMessage& message)
         int flag = message.GetParam2();
         CFileItemPtr newItem = std::static_pointer_cast<CFileItem>(message.GetItem());
 
-        if (IsActive() || (flag & GUI_MSG_FLAG_FORCE_UPDATE))
+        if (m_listing)
+        {
+          // the running listing replaces the items, so update the item in the listing it shows
+          m_deferredItemUpdates.emplace_back(message);
+        }
+        else if (IsActive() || (flag & GUI_MSG_FLAG_FORCE_UPDATE))
         {
           const bool replaceLabels = !(flag & GUI_MSG_FLAG_KEEP_CURRENT_LABELS);
           m_vecItems->UpdateItem(newItem.get(), replaceLabels);
@@ -2367,7 +2372,7 @@ bool CGUIMediaWindow::GetDirectoryItems(CURL &url, CFileItemList &items, bool us
     {
       m_rootDir.ReleaseDirImpl();
       m_listing = false;
-      ResendDeferredPathUpdates();
+      ResendDeferredUpdates();
     }
     return ret;
   }
@@ -2377,7 +2382,7 @@ bool CGUIMediaWindow::GetDirectoryItems(CURL &url, CFileItemList &items, bool us
   }
 }
 
-void CGUIMediaWindow::ResendDeferredPathUpdates()
+void CGUIMediaWindow::ResendDeferredUpdates()
 {
   // Queued, so they are handled after the listing is shown, against the directory shown then
   for (const auto& path : std::exchange(m_deferredPathUpdates, {}))
@@ -2386,6 +2391,8 @@ void CGUIMediaWindow::ResendDeferredPathUpdates()
     message.SetStringParam(path);
     CServiceBroker::GetGUI()->GetWindowManager().SendThreadMessage(message, GetID());
   }
+  for (const auto& message : std::exchange(m_deferredItemUpdates, {}))
+    CServiceBroker::GetGUI()->GetWindowManager().SendThreadMessage(message, GetID());
 }
 
 void CGUIMediaWindow::RemoveDiscCache(const std::string& directory) const
