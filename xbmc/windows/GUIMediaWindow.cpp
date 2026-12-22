@@ -415,7 +415,9 @@ bool CGUIMediaWindow::OnMessage(CGUIMessage& message)
         else if (IsActive() || (flag & GUI_MSG_FLAG_FORCE_UPDATE))
         {
           const bool replaceLabels = !(flag & GUI_MSG_FLAG_KEEP_CURRENT_LABELS);
-          m_vecItems->UpdateItem(newItem.get(), replaceLabels);
+          // a cached listing would bring back the item's old details
+          if (m_vecItems->UpdateItem(newItem.get(), replaceLabels))
+            RemoveDiscCache(m_vecItems->GetPath());
 
           if (flag & GUI_MSG_FLAG_UPDATE_LIST)
           { // need the list updated as well
