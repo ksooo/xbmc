@@ -170,7 +170,7 @@ protected:
   void OnRenameItem(int iItem);
   bool WaitForNetwork() const;
   bool GetDirectoryItems(CURL& url, CFileItemList& items, bool useDir);
-  void ResendDeferredPathUpdates();
+  void ResendDeferredUpdates();
 
   /*! \brief Translate the folder to start in from the given quick path
    \param url the folder the user wants
@@ -242,4 +242,5 @@ protected:
   // A listing waits in the busy dialog, which handles GUI messages meanwhile
   bool m_listing = false;
   std::vector<std::string> m_deferredPathUpdates;
+  std::vector<CGUIMessage> m_deferredItemUpdates;
 };
