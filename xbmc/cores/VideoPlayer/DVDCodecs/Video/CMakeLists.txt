@@ -42,8 +42,10 @@ if(APPLE)
 endif()
 
 if(CORE_SYSTEM_NAME STREQUAL android)
-  list(APPEND SOURCES DVDVideoCodecAndroidMediaCodec.cpp)
-  list(APPEND HEADERS DVDVideoCodecAndroidMediaCodec.h)
+  list(APPEND SOURCES DVDVideoCodecAndroidMediaCodec.cpp
+                      MediaCodecReadback.cpp)
+  list(APPEND HEADERS DVDVideoCodecAndroidMediaCodec.h
+                      MediaCodecReadback.h)
 endif()
 
 if(CORE_SYSTEM_NAME STREQUAL wasm)

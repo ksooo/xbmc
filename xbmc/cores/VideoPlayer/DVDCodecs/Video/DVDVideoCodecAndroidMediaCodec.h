@@ -42,6 +42,7 @@ class CJNIMediaFormat;
 class CDVDMediaCodecOnFrameAvailable;
 class CJNIByteBuffer;
 class CBitstreamConverter;
+class CMediaCodecReadback;
 
 struct mpeg2_sequence;
 
@@ -58,6 +59,11 @@ public:
            std::shared_ptr<CJNISurfaceTexture> surfaceTexture,
            std::shared_ptr<CDVDMediaCodecOnFrameAvailable> frameAvailable,
            std::shared_ptr<jni::CJNIXBMCVideoView> videoView);
+
+  ReductionResult ReduceForAnalysis(KODI::VIDEO::GEOMETRY::ReducedFrame& reduction,
+                                    unsigned int sourceWidth,
+                                    unsigned int sourceHeight,
+                                    unsigned int targetWidth) override;
 
   // meat and potatoes
   bool WaitForFrame(int millis);
@@ -89,10 +95,7 @@ private:
 class CMediaCodecVideoBufferPool : public IVideoBufferPool
 {
 public:
-  CMediaCodecVideoBufferPool(std::shared_ptr<CJNIMediaCodec> mediaCodec)
-    : m_codec(std::move(mediaCodec))
-  {
-  }
+  CMediaCodecVideoBufferPool(std::shared_ptr<CJNIMediaCodec> mediaCodec, bool fullRange);
 
   ~CMediaCodecVideoBufferPool() override;
 
@@ -105,10 +108,12 @@ public:
   void InvalidateMediaCodecBuffers();
   // Held while an output buffer is released and while MediaCodec is flushed
   CCriticalSection& GetCriticalSection() { return m_criticalSection; }
+  CMediaCodecReadback& GetReadback() { return *m_readback; }
 
 private:
   CCriticalSection m_criticalSection;
   std::shared_ptr<CJNIMediaCodec> m_codec;
+  const std::shared_ptr<CMediaCodecReadback> m_readback;
 
   std::vector<CMediaCodecVideoBuffer*> m_videoBuffers;
   std::vector<int> m_freeBuffers;

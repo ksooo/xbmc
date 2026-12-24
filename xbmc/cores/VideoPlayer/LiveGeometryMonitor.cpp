@@ -214,7 +214,9 @@ bool CLiveGeometryMonitor::AcquireFrame(const VideoPicture& picture,
 
   if (!reduced && result == ReductionResult::Pending)
   {
-    SetState("waiting for the readback");
+    // Once readings arrive the last one is described until the next.
+    if (!m_reducedLogged)
+      SetState("waiting for the readback");
     return false;
   }
 

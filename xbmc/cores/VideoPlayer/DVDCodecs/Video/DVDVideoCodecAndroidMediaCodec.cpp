@@ -15,6 +15,7 @@
 #include "DVDVideoCodecAndroidMediaCodec.h"
 
 #include "DVDCodecs/DVDFactoryCodec.h"
+#include "MediaCodecReadback.h"
 #include "ServiceBroker.h"
 #include "cores/VideoPlayer/Buffers/VideoBuffer.h"
 #include "cores/VideoPlayer/Interface/DemuxCrypto.h"
@@ -33,6 +34,8 @@
 #include "utils/StringUtils.h"
 #include "utils/TimeUtils.h"
 #include "utils/log.h"
+#include "windowing/GraphicContext.h"
+#include "windowing/WinSystem.h"
 #include "windowing/android/AndroidUtils.h"
 
 #include "platform/android/activity/JNIXBMCSurfaceTextureOnFrameAvailableListener.h"
@@ -122,6 +125,19 @@ void CMediaCodecVideoBuffer::Set(int bufferId,
   m_videoview = std::move(videoview);
 }
 
+ReductionResult CMediaCodecVideoBuffer::ReduceForAnalysis(
+    KODI::VIDEO::GEOMETRY::ReducedFrame& reduction,
+    unsigned int sourceWidth,
+    unsigned int sourceHeight,
+    unsigned int targetWidth)
+{
+  auto* const pool = static_cast<CMediaCodecVideoBufferPool*>(m_pool.get());
+  if (!pool || !m_videoview)
+    return ReductionResult::Unsupported;
+
+  return pool->GetReadback().Reduce(reduction, sourceWidth, sourceHeight, targetWidth);
+}
+
 bool CMediaCodecVideoBuffer::WaitForFrame(int millis)
 {
   return m_frameready->Wait(std::chrono::milliseconds(millis));
@@ -164,6 +180,10 @@ void CMediaCodecVideoBuffer::ReleaseOutputBuffer(bool render, int64_t displayTim
     CLog::Log(LOGERROR, "CMediaCodecVideoBuffer::ReleaseOutputBuffer error in render({})", render);
     xbmc_jnienv()->ExceptionDescribe();
     xbmc_jnienv()->ExceptionClear();
+  }
+  else if (render)
+  {
+    bufferPool->GetReadback().OnFrameRendered();
   }
 }
 
@@ -212,6 +232,14 @@ void CMediaCodecVideoBuffer::UpdateTexImage()
 
 void CMediaCodecVideoBuffer::RenderUpdate(const CRect &DestRect, int64_t displayTime)
 {
+  const CGraphicContext& gfxContext = CServiceBroker::GetWinSystem()->GetGfxContext();
+  const bool wholeFrameVisible = DestRect.x1 > -1.0f && DestRect.y1 > -1.0f &&
+                                 DestRect.x2 < gfxContext.GetWidth() + 1.0f &&
+                                 DestRect.y2 < gfxContext.GetHeight() + 1.0f;
+  static_cast<CMediaCodecVideoBufferPool*>(m_pool.get())
+      ->GetReadback()
+      .SetWholeFrameVisible(wholeFrameVisible);
+
   CRect surfRect = m_videoview->getSurfaceRect();
   if (DestRect != surfRect)
   {
@@ -238,6 +266,13 @@ void CMediaCodecVideoBuffer::RenderUpdate(const CRect &DestRect, int64_t display
 
 /*****************************************************************************/
 /*****************************************************************************/
+CMediaCodecVideoBufferPool::CMediaCodecVideoBufferPool(std::shared_ptr<CJNIMediaCodec> mediaCodec,
+                                                       bool fullRange)
+  : m_codec(std::move(mediaCodec)),
+    m_readback(std::make_shared<CMediaCodecReadback>(fullRange))
+{
+}
+
 CMediaCodecVideoBufferPool::~CMediaCodecVideoBufferPool()
 {
   CLog::Log(LOGDEBUG,
@@ -297,6 +332,7 @@ void CMediaCodecVideoBufferPool::InvalidateMediaCodecBuffers()
   std::unique_lock lock(m_criticalSection);
   for (auto buffer : m_videoBuffers)
     buffer->InvalidateOutputBuffer();
+  m_readback->Reset();
 }
 
 /*****************************************************************************/
@@ -963,7 +999,8 @@ bool CDVDVideoCodecAndroidMediaCodec::Open(CDVDStreamInfo &hints, CDVDCodecOptio
   m_processInfo.SetVideoDeintMethod("hardware");
   m_processInfo.SetVideoDAR(m_hints.aspect);
 
-  m_videoBufferPool = std::make_shared<CMediaCodecVideoBufferPool>(m_codec);
+  m_videoBufferPool =
+      std::make_shared<CMediaCodecVideoBufferPool>(m_codec, m_hints.colorRange == AVCOL_RANGE_JPEG);
 
   UpdateFpsDuration();
 
