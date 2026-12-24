@@ -512,14 +512,20 @@ void CJNIXBMCVideoView::startCapture(int width, int height, uint32_t generation)
     return;
   }
 
-  const int bitmapWidth = call_method<jint>(m_object, "getWidth", "()I");
-  const int bitmapHeight = call_method<jint>(m_object, "getHeight", "()I");
+  const int viewWidth = call_method<jint>(m_object, "getWidth", "()I");
+  const int viewHeight = call_method<jint>(m_object, "getHeight", "()I");
   if (ClearCaptureException(xbmc_jnienv(), "failed to get video view dimensions") ||
-      bitmapWidth <= 0 || bitmapHeight <= 0)
+      viewWidth <= 0 || viewHeight <= 0)
   {
     CompleteCapture(state);
     return;
   }
+
+  // PixelCopy scales the whole surface to the bitmap, so only a partly visible view needs a
+  // full-size copy to crop from.
+  const bool crop = sourceRect.width() < viewWidth || sourceRect.height() < viewHeight;
+  const int bitmapWidth = crop ? viewWidth : width;
+  const int bitmapHeight = crop ? viewHeight : height;
 
   {
     const uint64_t sourcePixelCount = static_cast<uint64_t>(bitmapWidth) * bitmapHeight;
@@ -548,7 +554,7 @@ void CJNIXBMCVideoView::startCapture(int width, int height, uint32_t generation)
   {
     CJNIClassLoader loader = CJNIContext::getClassLoader();
     listener = std::make_shared<CVideoViewPixelCopyListener>(
-        loader, state, callbackBitmap, true, sourceRect.getLeft(), sourceRect.getTop(),
+        loader, state, callbackBitmap, crop, sourceRect.getLeft(), sourceRect.getTop(),
         sourceRect.width(), sourceRect.height(), width, height);
   }
   catch (const std::bad_alloc&)
