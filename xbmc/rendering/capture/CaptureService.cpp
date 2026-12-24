@@ -201,6 +201,13 @@ void CCaptureService::Defer(const std::shared_ptr<CaptureRequest>& request)
   }
 }
 
+void CCaptureService::Retry(const std::shared_ptr<CaptureRequest>& request)
+{
+  std::unique_lock lock(m_lock);
+  if (request->state == CaptureState::ASYNC)
+    request->state = CaptureState::PENDING;
+}
+
 void CCaptureService::Fail(const std::shared_ptr<CaptureRequest>& request)
 {
   bool failed = false;

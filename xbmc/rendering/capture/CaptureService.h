@@ -81,6 +81,10 @@ public:
   //! Render thread: keep a latched request alive while an asynchronous tap completes it.
   void Defer(const std::shared_ptr<CaptureRequest>& request);
 
+  //! Any thread: an asynchronous tap missed this delivery for a transient
+  //! reason; the request is latched again on a later frame.
+  void Retry(const std::shared_ptr<CaptureRequest>& request);
+
   //! Any thread: fail a serviced request and wake its waiter, whatever its
   //! cadence. Use this when the capture cannot succeed for the current
   //! configuration (video on a hardware plane, no capture surface, a failed

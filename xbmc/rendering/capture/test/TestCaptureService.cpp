@@ -564,3 +564,24 @@ TEST_F(TestCaptureService, DeferredOneShotKeepsFramesMoving)
   EXPECT_EQ(handle->GetState(), CaptureState::DONE);
   EXPECT_FALSE(m_service.LatchFrame());
 }
+
+TEST_F(TestCaptureService, RetriedContinuousIsLatchedAgain)
+{
+  CaptureSpec spec;
+  spec.content = CaptureContent::VIDEO;
+  spec.cadence = CaptureCadence::CONTINUOUS;
+  auto handle = m_service.Submit(spec);
+
+  m_service.LatchFrame();
+  auto active = m_service.TakeActive(CaptureContent::VIDEO);
+  ASSERT_EQ(active.size(), 1u);
+  m_service.Defer(active.front());
+  m_service.FrameComplete();
+
+  m_service.Retry(active.front());
+  EXPECT_EQ(handle->GetState(), CaptureState::PENDING);
+  EXPECT_FALSE(handle->WaitNext(0ms));
+
+  m_service.LatchFrame();
+  EXPECT_EQ(m_service.TakeActive(CaptureContent::VIDEO).size(), 1u);
+}

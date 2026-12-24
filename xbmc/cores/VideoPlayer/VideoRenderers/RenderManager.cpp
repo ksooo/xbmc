@@ -594,6 +594,8 @@ void CRenderManager::ServiceVideoCaptures()
               {
                 if (result.pixels)
                   captureService->Complete(request, std::move(result));
+                else if (request->spec.cadence == CaptureCadence::CONTINUOUS)
+                  captureService->Retry(request);
                 else
                   captureService->Fail(request);
               },
