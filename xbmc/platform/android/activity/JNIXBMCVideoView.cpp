@@ -10,6 +10,8 @@
 
 #include "CompileInfo.h"
 #include "JNIXBMCVideoViewPixelCopyFinishedListener.h"
+#include "ServiceBroker.h"
+#include "jobs/JobManager.h"
 #include "utils/StringUtils.h"
 #include "utils/log.h"
 
@@ -358,10 +360,19 @@ CJNIXBMCVideoView::CaptureRequestStatus CJNIXBMCVideoView::requestCapture(int so
   listener->registerInstance(listener);
   listener->retainUntilCallback(listener);
 
-  CJNIPixelCopy::request(surface, globalBitmap, listener->get_raw(), GetPixelCopyHandler());
+  jhobject surfaceObject = surface.get_raw();
+  surfaceObject.setGlobal();
 
-  if (ClearCaptureException(xbmc_jnienv(), "PixelCopy request failed"))
-    listener->onPixelCopyFinished(-1);
+  // up to Android 13 the copy runs inside the request call
+  CServiceBroker::GetJobManager()->Submit(
+      [globalSurface = CJNISurface(surfaceObject), globalBitmap, listener]
+      {
+        CJNIPixelCopy::request(globalSurface, globalBitmap, listener->get_raw(),
+                               GetPixelCopyHandler());
+        if (ClearCaptureException(xbmc_jnienv(), "PixelCopy request failed"))
+          listener->onPixelCopyFinished(-1);
+      },
+      CJob::PRIORITY_NORMAL);
   return CaptureRequestStatus::SUBMITTED;
 }
 
